@@ -1,6 +1,4 @@
 --!strict
-local EncodingService = game:GetService("EncodingService")
+local crypt = require("../encoding/libs/crypt")
 
-local function base64decode(data: string): string
-	return buffer.tostring(EncodingService:Base64Decode(buffer.fromstring(data)))
-end
+local base64decode = crypt.base64decode
