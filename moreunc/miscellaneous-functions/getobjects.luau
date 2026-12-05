@@ -38,3 +38,5 @@ local function getobjects(selfOrAsset: any, asset: string?): { Instance }
 
 	return children
 end
+
+return getobjects

@@ -14,3 +14,5 @@ local function clonefunction<A..., R...>(functionToClone: (A...) -> R...): (A...
 
 	return cloned
 end
+
+return clonefunction

@@ -10,3 +10,5 @@ function mouse2release(): ()
 	local pos = UserInputService:GetMouseLocation()
 	VirtualInputManager:SendMouseButtonEvent(math.floor(pos.X), math.floor(pos.Y), 1, false, nil, 1)
 end
+
+return mouse2release

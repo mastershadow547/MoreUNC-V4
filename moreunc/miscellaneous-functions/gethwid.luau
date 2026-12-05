@@ -19,3 +19,5 @@ local function gethwid(): string?
 
 	return nil
 end
+
+return gethwid

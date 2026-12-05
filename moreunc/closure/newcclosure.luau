@@ -9,3 +9,5 @@ local function newcclosure<A..., R...>(functionToWrap: (A...) -> R..., name: str
 
 	return wrapped
 end
+
+return newcclosure

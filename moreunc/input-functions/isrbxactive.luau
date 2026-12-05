@@ -13,3 +13,5 @@ end)
 local function isrbxactive(): boolean
     return isWindowFocused
 end
+
+return isrbxactive

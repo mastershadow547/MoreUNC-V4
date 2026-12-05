@@ -20,3 +20,5 @@ local function getfpscap(): number?
 
 	return nil
 end
+
+return getfpscap

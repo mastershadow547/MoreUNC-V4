@@ -40,3 +40,5 @@ end
 -- task.wait(1) -- Give the user time to put roblox in focus.
 -- local H_KEYCODE = 0x48
 -- keytap(H_KEYCODE)
+
+return keytap

@@ -1,8 +1,8 @@
 --!strict
 local function getscripthash(scriptInstance: BaseScript?): string?
 	assert(
-		typeof(scriptInstance) == "Instance" and scriptInstance:IsA("BaseScript"),
-		"bad argument #1 to 'getscripthash' (BaseScript expected)"
+		typeof(scriptInstance) == "Instance" and scriptInstance:IsA("LuaSourceContainer"),
+		"bad argument #1 to 'getscripthash' (LuaSourceContainer expected)"
 	)
 
 	local ok, result = pcall(function()
@@ -15,3 +15,5 @@ local function getscripthash(scriptInstance: BaseScript?): string?
 
 	return tostring(result)
 end
+
+return getscripthash

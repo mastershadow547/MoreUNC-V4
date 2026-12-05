@@ -77,3 +77,5 @@ function generatekey(keylength: number?): string
 
 	return encodeBase64Fallback(raw)
 end
+
+return generatekey

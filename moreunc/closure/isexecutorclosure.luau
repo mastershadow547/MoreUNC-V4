@@ -18,3 +18,5 @@ local function isexecutorclosure(func: (...any) -> ...any): boolean
 
 	return false
 end
+
+return isexecutorclosure

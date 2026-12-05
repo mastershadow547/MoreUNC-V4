@@ -115,3 +115,5 @@ function request(options: HttpRequest): HttpResponse
 		Headers = if type(res.Headers) == "table" then res.Headers else {},
 	}
 end
+
+return request

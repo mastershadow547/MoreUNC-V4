@@ -3,7 +3,7 @@
 local VirtualInputManager = game:GetService("VirtualInputManager")
 local Keycodes = require("../input-functions/keycodes")
 
-local heldKeys: { [number]: boolean } = {}
+local state = require("./state")
 
 local function ResolveKeyCode(keycode: number): Enum.KeyCode
 	if type(keycode) ~= "number" then
@@ -29,7 +29,9 @@ function keypress(keycode: number): ()
 		return
 	end
 
-	local isRepeated = heldKeys[keycode] == true
-	heldKeys[keycode] = true
+	local isRepeated = state.heldKeys[keycode] == true
+	state.heldKeys[keycode] = true
 	VirtualInputManager:SendKeyEvent(true, enumKeyCode, isRepeated, nil)
 end
+
+return keypress

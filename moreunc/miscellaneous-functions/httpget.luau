@@ -59,3 +59,5 @@ function httpget(selfOrUrl: any, url: string?): string
 
 	return body :: string
 end
+
+return httpget

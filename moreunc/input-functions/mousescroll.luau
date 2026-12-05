@@ -18,7 +18,10 @@ function mousescroll(scroll: number): ()
 
 	local pos = UserInputService:GetMouseLocation()
 	local isForwardScroll = scroll > 0
-	local steps = math.floor(math.abs(scroll))
+	if scroll ~= scroll or math.abs(scroll) == math.huge then
+		error("scroll must be finite", 2)
+	end
+	local steps = math.clamp(math.floor(math.abs(scroll)), 1, 1000)
 	if steps < 1 then
 		steps = 1
 	end
@@ -30,3 +33,5 @@ function mousescroll(scroll: number): ()
 		VirtualInputManager:SendMouseWheelEvent(pos.X, pos.Y, isForwardScroll, nil)
 	end
 end
+
+return mousescroll

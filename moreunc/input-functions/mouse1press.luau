@@ -11,3 +11,5 @@ function mouse1press(): ()
 	local pos = UserInputService:GetMouseLocation()
 	VirtualInputManager:SendMouseButtonEvent(math.floor(pos.X), math.floor(pos.Y), 0, true, nil, 1)
 end
+
+return mouse1press

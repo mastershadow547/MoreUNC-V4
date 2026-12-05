@@ -18,3 +18,5 @@ function mouse2click(): ()
 	end
 	VirtualInputManager:SendMouseButtonEvent(x, y, 1, false, nil, 1)
 end
+
+return mouse2click

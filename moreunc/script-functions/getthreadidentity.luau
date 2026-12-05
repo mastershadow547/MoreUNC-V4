@@ -37,3 +37,5 @@ local function getthreadidentity(): number
 
 	return 7
 end
+
+return getthreadidentity

@@ -1,12 +1,13 @@
 --!strict
 local CoreGui = game:GetService("CoreGui")
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 
 local cachedContainer: Instance? = nil
 
 local function resolveContainer(): Instance
 	local folder = Instance.new("Folder")
-	folder.Name = "Main"
+	folder.Name = tostring(HttpService:GenerateGUID(false))
 
 	local ok = pcall(function()
 		folder.Parent = CoreGui
@@ -20,7 +21,7 @@ local function resolveContainer(): Instance
 
 	local localPlayer = Players.LocalPlayer
 	if localPlayer then
-		local playerGui = localPlayer:FindFirstChild("PlayerGui")
+		local playerGui = localPlayer:WaitForChild("PlayerGui", 5)
 		if playerGui and playerGui:IsA("BasePlayerGui") then
 			return playerGui
 		end
@@ -38,3 +39,5 @@ local function gethui(): Instance
 	cachedContainer = resolved
 	return resolved
 end
+
+return gethui

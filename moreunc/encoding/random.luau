@@ -20,3 +20,6 @@ local function random(amount: number): string
 
 	return buffer.tostring(raw)
 end
+
+
+return random

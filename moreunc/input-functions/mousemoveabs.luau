@@ -16,3 +16,5 @@ function mousemoveabs(x: number, y: number): ()
 
 	VirtualInputManager:SendMouseMoveEvent(x, y, nil)
 end
+
+return mousemoveabs

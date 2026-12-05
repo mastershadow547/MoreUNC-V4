@@ -52,3 +52,5 @@ end
 function WebSocket:Close()
 	self._client:Close()
 end
+
+return WebSocket

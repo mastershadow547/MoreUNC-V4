@@ -17,3 +17,5 @@ local function generatebytes(amount: number): string
 
 	return base64encode(buffer.tostring(raw))
 end
+
+return generatebytes

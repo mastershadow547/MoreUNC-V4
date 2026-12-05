@@ -16,3 +16,5 @@ function mousemoverel(x: number, y: number): ()
 
 	VirtualInputManager:SendMouseMoveDeltaEvent(x, y, nil)
 end
+
+return mousemoverel

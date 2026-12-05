@@ -9,3 +9,5 @@ local function newlclosure(func: (...any) -> ...any, name: string?): (...any) ->
 
 	return wrapped
 end
+
+return newlclosure
