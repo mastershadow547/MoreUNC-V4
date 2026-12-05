@@ -25,11 +25,9 @@ if buffer and buffer.fromstring and buffer.tostring then
 end
 
 do
-	local G = rawget(_G, "game")
+	local G = (typeof(game) == "Instance") and game or nil
 	if G then
-		local ok, svc = pcall(function()
-			return G:GetService("EncodingService")
-		end)
+		local ok, svc = pcall(G.GetService, G, "EncodingService")
 		if ok and svc then
 			EncodingService = svc
 			local okH, eH = pcall(function()
@@ -49,10 +47,39 @@ do
 end
 
 -- Convert a binary string to lowercase hex
+local HexMap = {}
+for i = 0, 255 do
+	HexMap[char(i)] = format("%02x", i)
+end
+
 local function bin2hex(bin)
-	return (gsub(bin, ".", function(c)
-		return format("%02x", byte(c))
-	end))
+	return (gsub(bin, ".", HexMap))
+end
+
+local DIGEST_BYTES = { Md5 = 16, Sha1 = 20, Sha256 = 32, Blake2b = 32, Blake3 = 32 }
+
+local function nativeHash(message, algoName)
+	if not (EncodingService and HashAlgorithmEnum) then
+		return nil
+	end
+	local ok, res = pcall(function()
+		return EncodingService:ComputeStringHash(message, (HashAlgorithmEnum :: any)[algoName])
+	end)
+	if ok and type(res) == "string" and #res == DIGEST_BYTES[algoName] then
+		return bin2hex(res)
+	end
+	return nil
+end
+
+-- self-test against known empty-string digests; a failing algorithm falls back to pure Lua
+local EMPTY_DIGESTS = {
+	Md5 = "d41d8cd98f00b204e9800998ecf8427e",
+	Sha1 = "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+	Sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+}
+local NativeOk = {}
+for name, expected in EMPTY_DIGESTS do
+	NativeOk[name] = nativeHash("", name) == expected
 end
 
 -- A-Z
@@ -90,7 +117,12 @@ local bit32_band = bit32.band
 **--]]
 function Base64.Encode(Input)
 	if EncodingService and BufferFromString and BufferToString then
-		return BufferToString(EncodingService:Base64Encode(BufferFromString(Input)))
+		local ok, res = pcall(function()
+			return BufferToString(EncodingService:Base64Encode(BufferFromString(Input)))
+		end)
+		if ok and type(res) == "string" then
+			return res
+		end
 	end
 
 	local Output = {}
@@ -138,7 +170,12 @@ end
 **--]]
 function Base64.Decode(Input)
 	if EncodingService and BufferFromString and BufferToString then
-		return BufferToString(EncodingService:Base64Decode(BufferFromString(Input)))
+		local ok, res = pcall(function()
+			return BufferToString(EncodingService:Base64Decode(BufferFromString(Input)))
+		end)
+		if ok and type(res) == "string" then
+			return res
+		end
 	end
 
 	local Output = {}
@@ -1145,8 +1182,11 @@ end
 
 local function md5(message)
 	-- Native fast path via EncodingService (one-shot only)
-	if message and EncodingService and HashAlgorithmEnum then
-		return bin2hex(EncodingService:ComputeStringHash(message, HashAlgorithmEnum.Md5))
+	if message and NativeOk.Md5 then
+		local h = nativeHash(message, "Md5")
+		if h then
+			return h
+		end
 	end
 
 	-- Create an instance (private objects for current calculation)
@@ -1212,8 +1252,11 @@ end
 
 local function sha1(message)
 	-- Native fast path via EncodingService (one-shot only)
-	if message and EncodingService and HashAlgorithmEnum then
-		return bin2hex(EncodingService:ComputeStringHash(message, HashAlgorithmEnum.Sha1))
+	if message and NativeOk.Sha1 then
+		local h = nativeHash(message, "Sha1")
+		if h then
+			return h
+		end
 	end
 
 	-- Create an instance (private objects for current calculation)
@@ -1580,9 +1623,11 @@ local sha = {
 	end,
 
 	sha256 = function(message)
-		-- Native fast path via EncodingService (one-shot only)
-		if message and EncodingService and HashAlgorithmEnum then
-			return bin2hex(EncodingService:ComputeStringHash(message, HashAlgorithmEnum.Sha256))
+		if message and NativeOk.Sha256 then
+			local h = nativeHash(message, "Sha256")
+			if h then
+				return h
+			end
 		end
 		return sha256ext(256, message)
 	end,
@@ -1628,56 +1673,65 @@ local sha = {
 		return keccak((1600 - 2 * 256) / 8, digest_size_in_bytes, true, message)
 	end,
 
-	-- BLAKE2b / BLAKE3 (EncodingService only; one-shot, no streaming)
 	blake2b = function(message)
-		if not (EncodingService and HashAlgorithmEnum) then
-			error("blake2b requires Roblox EncodingService", 2)
-		end
 		if not message then
 			error("blake2b does not support streaming", 2)
 		end
-		return bin2hex(EncodingService:ComputeStringHash(message, HashAlgorithmEnum.Blake2b))
+		return nativeHash(message, "Blake2b") or error("blake2b requires Roblox EncodingService", 2)
 	end,
 
 	blake3 = function(message)
-		if not (EncodingService and HashAlgorithmEnum) then
-			error("blake3 requires Roblox EncodingService", 2)
-		end
 		if not message then
 			error("blake3 does not support streaming", 2)
 		end
-		return bin2hex(EncodingService:ComputeStringHash(message, HashAlgorithmEnum.Blake3))
+		return nativeHash(message, "Blake3") or error("blake3 requires Roblox EncodingService", 2)
 	end,
 
 	-- Zstd compression (EncodingService only)
 	compress_zstd = function(data, level)
+		assert(type(data) == "string", "compress_zstd: data must be a string")
+		level = level or 1
+		assert(
+			type(level) == "number" and level == floor(level) and level >= -7 and level <= 22,
+			"compress_zstd: level must be an integer from -7 to 22"
+		)
 		if not (EncodingService and CompressionAlgorithmEnum and BufferFromString and BufferToString) then
 			error("compress_zstd requires Roblox EncodingService", 2)
 		end
 		return BufferToString(
-			EncodingService:CompressBuffer(BufferFromString(data), CompressionAlgorithmEnum.Zstd, level or 1)
+			EncodingService:CompressBuffer(BufferFromString(data), CompressionAlgorithmEnum.Zstd, level)
 		)
 	end,
 
-	decompress_zstd = function(data)
-		if not (EncodingService and CompressionAlgorithmEnum and BufferFromString and BufferToString) then
-			error("decompress_zstd requires Roblox EncodingService", 2)
-		end
-		return BufferToString(EncodingService:DecompressBuffer(BufferFromString(data), CompressionAlgorithmEnum.Zstd))
-	end,
-
 	get_decompressed_size = function(data)
+		assert(type(data) == "string", "get_decompressed_size: data must be a string")
 		if not (EncodingService and CompressionAlgorithmEnum and BufferFromString) then
 			error("get_decompressed_size requires Roblox EncodingService", 2)
 		end
 		return EncodingService:GetDecompressedBufferSize(BufferFromString(data), CompressionAlgorithmEnum.Zstd)
 	end,
 
+	decompress_zstd = function(data, maxSize)
+		assert(type(data) == "string", "decompress_zstd: data must be a string")
+		if not (EncodingService and CompressionAlgorithmEnum and BufferFromString and BufferToString) then
+			error("decompress_zstd requires Roblox EncodingService", 2)
+		end
+		local buf = BufferFromString(data)
+		local size = EncodingService:GetDecompressedBufferSize(buf, CompressionAlgorithmEnum.Zstd)
+		if size == nil then
+			error("decompress_zstd: invalid or corrupt data", 2)
+		end
+		if size > (maxSize or 67108864) then
+			error("decompress_zstd: decompressed size exceeds limit", 2)
+		end
+		return BufferToString(EncodingService:DecompressBuffer(buf, CompressionAlgorithmEnum.Zstd))
+	end,
+
 	-- misc utilities:
 	hmac = hmac, -- HMAC(hash_func, key, message) is applicable to any hash function from this module except SHAKE*
 	hex_to_bin = hex2bin, -- converts hexadecimal representation to binary string
-	base64_to_bin = base642bin, -- converts base64 representation to binary string
-	bin_to_base64 = bin2base64, -- converts binary string to base64 representation
+	base64_to_bin = Base64.Decode,
+	bin_to_base64 = Base64.Encode,
 	base64_encode = Base64.Encode,
 	base64_decode = Base64.Decode,
 }

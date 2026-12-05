@@ -17,7 +17,8 @@ export type Signal<T... = ...any> = {
 type InternalConnection = {
 	Connected: boolean,
 	Once: boolean,
-	Callback: (...any) -> (),
+	Callback: ((...any) -> ())?,
+	_signal: { _connections: { InternalConnection } }?,
 	Disconnect: (self: InternalConnection) -> (),
 }
 
@@ -29,6 +30,18 @@ function PsmConnection.Disconnect(self: InternalConnection)
 		return
 	end
 	self.Connected = false
+
+	local signal = self._signal
+	if signal then
+		local list = signal._connections
+		local i = table.find(list, self)
+		if i then
+			table.remove(list, i)
+		end
+		self._signal = nil
+	end
+
+	self.Callback = nil
 end
 
 local PsmSignal = {}
@@ -53,6 +66,7 @@ local function addConnection(
 		Connected = true,
 		Once = once,
 		Callback = callback,
+		_signal = signalSelf,
 	}, PsmConnection) :: any
 
 	table.insert(signalSelf._connections, conn)
@@ -71,9 +85,8 @@ end
 
 function PsmSignal:Wait(): ...any
 	local thread = coroutine.running()
-	local conn: Connection
 
-	conn = self:Once(function(...: any)
+	self:Once(function(...: any)
 		if coroutine.status(thread) == "suspended" then
 			task.spawn(thread, ...)
 		end
@@ -88,38 +101,24 @@ function PsmSignal:Fire(...: any)
 		return
 	end
 
-	-- Snapshot active connections so mid-fire disconnects stay safe
-	local snapshot = table.clone(list)
-	local remaining: { InternalConnection } = {}
-
-	for _, conn in ipairs(snapshot) do
+	for _, conn in table.clone(list) do
 		if conn.Connected then
+			local callback = conn.Callback
 			if conn.Once then
-				conn.Connected = false
-			else
-				table.insert(remaining, conn)
+				conn:Disconnect()
 			end
-
-			local cb = conn.Callback
-			task.spawn(function(...: any)
-				cb(...)
-			end, ...)
+			if callback then
+				task.spawn(callback, ...)
+			end
 		end
 	end
-
-	-- Keep any newly connected listeners added during :Fire(), plus non-Once active ones
-	local nextList: { InternalConnection } = {}
-	for _, conn in ipairs(list) do
-		if conn.Connected then
-			table.insert(nextList, conn)
-		end
-	end
-	self._connections = nextList
 end
 
 function PsmSignal:DisconnectAll()
-	for _, conn in ipairs(self._connections) do
+	for _, conn in self._connections do
 		conn.Connected = false
+		conn._signal = nil
+		conn.Callback = nil
 	end
 	table.clear(self._connections)
 end

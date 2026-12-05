@@ -3,18 +3,19 @@
 local rng = Random.new()
 
 local function generatebytes(amount: number): string
-	assert(typeof(amount) == "number", `Invalid argument #1 to 'generatebytes', number expected, got {typeof(amount)}`)
-	assert(amount >= 0 and amount == math.floor(amount), "Invalid argument #1 to 'generatebytes', non-negative integer expected")
-
+	assert(amount <= 2 ^ 24, "Invalid argument #1 to 'generatebytes', size too large")
 	if amount == 0 then
-		return base64encode("")
+		return ""
 	end
-
 	local raw = buffer.create(amount)
-	for i = 0, amount - 1 do
+	local i = 0
+	while i + 2 <= amount do
+		buffer.writeu16(raw, i, rng:NextInteger(0, 65535))
+		i += 2
+	end
+	if i < amount then
 		buffer.writeu8(raw, i, rng:NextInteger(0, 255))
 	end
-
 	return base64encode(buffer.tostring(raw))
 end
 

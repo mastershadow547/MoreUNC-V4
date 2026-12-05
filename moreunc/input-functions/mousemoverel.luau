@@ -10,11 +10,20 @@ function mousemoverel(x: number, y: number): ()
 		error(`y must be a number, got {typeof(y)}`, 2)
 	end
 
+	if x ~= x or y ~= y or math.abs(x) == math.huge or math.abs(y) == math.huge then
+		error("x and y must be finite", 2)
+	end
+
 	if not (isrbxactive :: () -> boolean)() then
 		return
 	end
 
-	VirtualInputManager:SendMouseMoveDeltaEvent(x, y, nil)
+	local ok = pcall(function()
+		VirtualInputManager:SendMouseMoveDeltaEvent(x, y, nil)
+	end)
+	if not ok then
+		error("mousemoverel is not supported on this client", 2)
+	end
 end
 
 return mousemoverel

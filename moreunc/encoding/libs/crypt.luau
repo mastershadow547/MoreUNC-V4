@@ -121,6 +121,8 @@ local function lz4_decompress(src: string, expectedLength: number?): string
 		return ""
 	end
 
+	local LIMIT = expectedLength or 67108864 -- 64 MB
+
 	local out: { number } = {}
 	local outLen = 0
 	local pos = 1
@@ -141,6 +143,7 @@ local function lz4_decompress(src: string, expectedLength: number?): string
 		end
 
 		assert(pos + litLen - 1 <= srcLen, "corrupt LZ4 stream: literal exceeds input")
+		assert(outLen + litLen <= LIMIT, "LZ4 output exceeds limit")
 		for _ = 1, litLen do
 			outLen += 1
 			out[outLen] = byte(src, pos)
@@ -168,6 +171,7 @@ local function lz4_decompress(src: string, expectedLength: number?): string
 			until b ~= 255
 		end
 		matchLen += 4
+		assert(outLen + matchLen <= LIMIT, "LZ4 output exceeds limit")
 
 		local start = outLen - offset
 		for i = 1, matchLen do
@@ -195,12 +199,12 @@ end
 
 function crypt.base64decode(data: string): string
 	assert(type(data) == "string", "crypt.base64decode: data must be a string")
-	local padded = data
-	local r = #padded % 4
-	if r ~= 0 then
-		padded ..= string.rep("=", 4 - r)
-	end
-	return HashLib.base64_decode(padded)
+	local s = data:gsub("%s+", "")
+	s = s:gsub("%-", "+"):gsub("_", "/"):gsub("=+$", "")
+	assert(not s:find("[^%w%+/]"), "crypt.base64decode: invalid character")
+	assert(#s % 4 ~= 1, "crypt.base64decode: invalid length")
+	s ..= string.rep("=", (4 - #s % 4) % 4)
+	return HashLib.base64_decode(s)
 end
 
 local HASH_ALGORITHMS: { [string]: HasherFn } = {
@@ -229,7 +233,33 @@ function crypt.hash(data: string, algorithm: string): string
 	if not hasher then
 		error(`crypt.hash: unsupported algorithm '{algorithm}'`, 2)
 	end
-	return hasher(data)
+	local ok, res = pcall(hasher, data)
+	if not ok then
+		error(`crypt.hash: '{algorithm}' failed: {res}`, 2)
+	end
+	return res
+end
+
+local ONE_SHOT_BLOCK: { [string]: number } = { blake2b = 128, blake3 = 64 }
+
+local function hexToBin(hex: string): string
+	return (hex:gsub("%x%x", function(h)
+		return string.char(tonumber(h, 16) :: number)
+	end))
+end
+
+local function hmacOneShot(hasher: HasherFn, blockSize: number, key: string, msg: string): string
+	if #key > blockSize then
+		key = hexToBin(hasher(key))
+	end
+	key ..= string.rep("\0", blockSize - #key)
+	local ipad = key:gsub(".", function(c)
+		return string.char(bit32.bxor(c:byte(), 0x36))
+	end)
+	local opad = key:gsub(".", function(c)
+		return string.char(bit32.bxor(c:byte(), 0x5c))
+	end)
+	return hasher(opad .. hexToBin(hasher(ipad .. msg)))
 end
 
 function crypt.hmac(key: string, data: string, algorithm: string): string
@@ -240,6 +270,12 @@ function crypt.hmac(key: string, data: string, algorithm: string): string
 	local hasher = HASH_ALGORITHMS[normalizeAlgorithm(algorithm)]
 	if not hasher then
 		error(`crypt.hmac: unsupported algorithm '{algorithm}'`, 2)
+	end
+
+	local algo = normalizeAlgorithm(algorithm)
+	local block = ONE_SHOT_BLOCK[algo]
+	if block then
+		return hmacOneShot(hasher, block, key, data)
 	end
 
 	return HashLib.hmac(hasher, key, data)

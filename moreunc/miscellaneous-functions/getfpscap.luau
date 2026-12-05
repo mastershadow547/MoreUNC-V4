@@ -1,24 +1,10 @@
 --!strict
+local getfflag = require("./getfflag")
 
-local function getfpscap(): number?
-	local ok: boolean, rawValue: unknown = pcall(function(): unknown
-		return getfflag("TaskSchedulerTargetFps")
-	end)
-
-	if not ok or rawValue == nil then
-		return nil
-	end
-
-	if typeof(rawValue) == "number" then
-		return if rawValue > 0 then rawValue else nil
-	end
-
-	local numeric = tonumber(tostring(rawValue))
-	if numeric and numeric > 0 then
-		return numeric
-	end
-
-	return nil
+local function getfpscap(): number
+	local ok, v = pcall(getfflag, "TaskSchedulerTargetFps")
+	local n = ok and tonumber(v) or nil
+	return if n and n > 0 then n else 0
 end
 
 return getfpscap

@@ -54,3 +54,4 @@ function WebSocket:Close()
 end
 
 return WebSocket
+

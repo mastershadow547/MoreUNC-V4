@@ -1,7 +1,10 @@
 local function getinfo(target: number | (...any) -> ...any)
 	local isFn = type(target) == "function"
-	local lvl: any = isFn and target or (target :: number) + 1 -- +1 for this frame
+	local lvl: any = if isFn then target else (target :: number) + 1
 	local src, line, name, nparams, vararg = debug.info(lvl, "slna")
+	if src == nil then
+		return nil
+	end -- invalid level
 	local isC = src == "[C]"
 	return {
 		what = isC and "C" or "Lua",
@@ -12,6 +15,8 @@ local function getinfo(target: number | (...any) -> ...any)
 		currentline = isFn and -1 or line,
 		numparams = nparams,
 		is_vararg = vararg and 1 or 0,
-		func = isFn and target or debug.info(lvl, "f"),
+		func = if isFn then target else debug.info(lvl, "f"),
 	}
 end
+
+return setmetatable({ getinfo = getinfo }, { __index = debug })

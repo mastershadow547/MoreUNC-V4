@@ -1,6 +1,3 @@
 --!strict
-local crypt = require("../encoding/libs/crypt")
-
-local base64decode = crypt.base64decode
-
-return base64_decode
+local crypt = require("./libs/crypt")
+return crypt.base64decode

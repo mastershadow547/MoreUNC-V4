@@ -52,7 +52,7 @@ local function MergeHeaders(baseHeaders: { [string]: string }?, cookies: { [stri
 	return if hasAny then merged else nil
 end
 
-function request(options: HttpRequest): HttpResponse
+local function request(options: HttpRequest): HttpResponse
 	if type(options) ~= "table" then
 		error(`options must be a table, got {typeof(options)}`, 2)
 	end
@@ -73,10 +73,15 @@ function request(options: HttpRequest): HttpResponse
 	end
 
 	local headers = MergeHeaders(options.Headers, options.Cookies)
+	local method = string.upper(options.Method)
+
+	if method == "GET" or method == "HEAD" then
+		options.Body = nil
+	end
 
 	local asyncOptions: { [string]: any } = {
 		Url = options.Url,
-		Method = string.upper(options.Method),
+		Method = method,
 	}
 	if options.Body ~= nil then
 		asyncOptions.Body = options.Body

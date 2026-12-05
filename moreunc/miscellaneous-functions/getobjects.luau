@@ -17,25 +17,26 @@ local function getobjects(selfOrAsset: any, asset: string?): { Instance }
 		assetId = asset
 	end
 
-	local id = assetId:match("^rbxassetid://(%d+)$")
-
+	local id = assetId:match("^rbxassetid://(%d+)$") or assetId:match("[?&]id=(%d+)") or assetId:match("^(%d+)$")
 	assert(id, "invalid asset identifier")
+	assetId = "rbxassetid://" .. id
 
-	local identity = getthreadidentity()
-
-	if identity >= NATIVE_THREAD_IDENTITY then
-		return game:GetObjects(assetId)
+	if getthreadidentity() >= NATIVE_THREAD_IDENTITY then
+		local ok, res = pcall(function()
+			return game:GetObjects(assetId)
+		end)
+		if ok then
+			return res
+		end
 	end
 
-	local model = InsertService:LoadAsset(tonumber(id) :: number)
-	local children = model:GetChildren()
-
+	local ok, model = pcall(InsertService.LoadAsset, InsertService, tonumber(id) :: number)
+	assert(ok, "failed to load asset: " .. tostring(model))
+	local children = (model :: Model):GetChildren()
 	for _, child in children do
 		child.Parent = nil
 	end
-
-	model:Destroy()
-
+	(model :: Model):Destroy()
 	return children
 end
 

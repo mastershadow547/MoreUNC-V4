@@ -10,6 +10,10 @@ function mousemoveabs(x: number, y: number): ()
 		error(`y must be a number, got {typeof(y)}`, 2)
 	end
 
+	if x ~= x or y ~= y or math.abs(x) == math.huge or math.abs(y) == math.huge then
+		error("x and y must be finite", 2)
+	end
+
 	if not (isrbxactive :: () -> boolean)() then
 		return
 	end

@@ -5,7 +5,7 @@ local function gethiddenproperty(instance: Instance, propertyname: string): any
 	assert(typeof(instance) == "Instance", "bad argument #1 to 'gethiddenproperty' (Instance expected)")
 	assert(type(propertyname) == "string", "bad argument #2 to 'gethiddenproperty' (string expected)")
 	assert(ok and svc, "UGCValidationService unavailable")
-	local okRead, val = pcall(svc.Name, svc, instance, propertyname)
+	local okRead, val = pcall(svc.GetPropertyValue, svc, instance, propertyname)
 	assert(okRead, `failed to read property '{propertyname}' on {instance:GetFullName()}`)
 	local isHidden = not pcall(function()
 		return (instance :: any)[propertyname]
