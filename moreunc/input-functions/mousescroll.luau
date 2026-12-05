@@ -18,7 +18,7 @@ function mousescroll(scroll: number): ()
 
 	local pos = UserInputService:GetMouseLocation()
 	local isForwardScroll = scroll > 0
-	local steps = math.abs(math.floor(scroll))
+	local steps = math.floor(math.abs(scroll))
 	if steps < 1 then
 		steps = 1
 	end

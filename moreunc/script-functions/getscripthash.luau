@@ -1,11 +1,15 @@
 --!strict
+local function getscripthash(scriptInstance: BaseScript?): string?
+	assert(
+		typeof(scriptInstance) == "Instance" and scriptInstance:IsA("BaseScript"),
+		"bad argument #1 to 'getscripthash' (BaseScript expected)"
+	)
 
-local function getscripthash(script: BaseScript?): string?
-	local target = assert(script, "getscripthash: script is nil")
+	local ok, result = pcall(function()
+		return (scriptInstance :: any):GetHash()
+	end)
 
-	local success, result = pcall(target.GetHash, target)
-
-	if not success then
+	if not ok or result == nil then
 		return nil
 	end
 

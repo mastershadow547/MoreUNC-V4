@@ -1,6 +1,5 @@
 --!strict
-
-local UserInputManager = game:GetService("UserInputService")
+local UserInputService = game:GetService("UserInputService")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 
 function mouse2release(): ()

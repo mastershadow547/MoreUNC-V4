@@ -1,9 +1,5 @@
 --!strict
 
---[[
-    Not made by me took from MoreUncV3 in script blox credits to vxsty
-]]
-
 local Instance_new = Instance.new
 
 local checks: { () -> ...any } = {
@@ -17,7 +13,7 @@ local checks: { () -> ...any } = {
 		return game.DataCost
 	end,
 	function()
-		return Instance_new, "Player"
+		return Instance_new("Player")
 	end,
 	function()
 		return game:GetService("CorePackages").Name
@@ -26,14 +22,16 @@ local checks: { () -> ...any } = {
 		return Instance_new("SurfaceAppearance").TexturePack
 	end,
 	function()
-		Instance_new("MeshPart").MeshId = ""
+		local part = Instance_new("MeshPart")
+		part.MeshId = ""
+		return part
 	end,
 }
 
 local function getthreadidentity(): number
 	for i, check in checks do
 		if not pcall(check) then
-			return i - 1 -- Previous level because the current isnt available
+			return i - 1
 		end
 	end
 

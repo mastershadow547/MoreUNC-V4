@@ -1,11 +1,10 @@
 --!strict
-
 local CoreGui = game:GetService("CoreGui")
 local Players = game:GetService("Players")
 
-local cachedContainer: (BasePlayerGui | Folder | CoreGui)? = nil
+local cachedContainer: Instance? = nil
 
-local function resolveContainer(): BasePlayerGui | Folder | CoreGui
+local function resolveContainer(): Instance
 	local folder = Instance.new("Folder")
 	folder.Name = "Main"
 
@@ -30,8 +29,8 @@ local function resolveContainer(): BasePlayerGui | Folder | CoreGui
 	return CoreGui
 end
 
-local function gethui(): BasePlayerGui | Folder | CoreGui
-	if cachedContainer then
+local function gethui(): Instance
+	if cachedContainer and cachedContainer.Parent ~= nil then
 		return cachedContainer
 	end
 

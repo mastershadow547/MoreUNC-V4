@@ -1,8 +1,8 @@
 --!strict
-
 local VirtualInputManager = game:GetService("VirtualInputManager")
-
 local Keycodes = require("../input-functions/keycodes")
+
+local heldKeys: { [number]: boolean } = {}
 
 local function ResolveKeyCode(keycode: number): Enum.KeyCode
 	if type(keycode) ~= "number" then
@@ -24,6 +24,8 @@ end
 
 function keyrelease(keycode: number): ()
 	local enumKeyCode = ResolveKeyCode(keycode)
+	heldKeys[keycode] = nil
+
 	if not (isrbxactive :: () -> boolean)() then
 		return
 	end
